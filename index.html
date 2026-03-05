@@ -1,0 +1,542 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Map, 
+  Clock, 
+  ChevronRight, 
+  CalendarDays,
+  ExternalLink,
+  Train,
+  Footprints,
+  Bus,
+  ArrowRight,
+  MapPin,
+  Camera,
+  Utensils,
+  Star,
+  List,
+  MapPinned
+} from 'lucide-react';
+
+// --- DATA STRUCTURE ---
+const TOKYO_DATA = [
+  {
+    day: 1,
+    date: "Mar 9 (Sun)",
+    theme: "Central Tokyo Icons",
+    itinerary: [
+      { time: "1:00 PM", place: "Chidorigafuchi Green Way", notes: "Best early-bloom spot in Tokyo — cherry trees lean over the Imperial Palace moat. Free, open 24hrs. Even if not fully bloomed, the moat walk is stunning.", transit: { type: "walk", instructions: "Walk 5 min south", to: "Imperial Palace" } },
+      { time: "1:00 PM", place: "Imperial Palace East Gardens", notes: "🚶 Start here. Free to walk outer gardens. Inner tour needs advance booking.", transit: { type: "train", line: "Ginza Line", from: "Otemachi Sta.", to: "Asakusa Sta.", time: "20 min", price: "¥180" } },
+      { time: "2:15 PM", place: "Senso-ji Temple", notes: "Try ningyo-yaki (bean cakes) & amazake on Nakamise. Pull your omikuji fortune! Entry free.", transit: { type: "train", line: "Toei Asakusa Line", from: "Asakusa Sta.", to: "Oshiage Sta.", time: "5 min", price: "¥180" } },
+      { time: "3:30 PM", place: "Tokyo Skytree", notes: "World's tallest tower at 450m! Book tickets in advance. Main deck ¥2,100 / Top deck ¥3,100. Catch golden hour sunset (~5:45PM). 🌅", transit: { type: "train", line: "Toei Asakusa Line", from: "Oshiage Sta.", to: "Daimon Sta.", time: "30 min", price: "¥220" } },
+      { time: "6:30 PM", place: "Tokyo Tower", notes: "Best visited at night when it glows orange 🧡 Main deck ¥1,200 / Top deck ¥3,000. Hidden Shinto shrine on the observation deck! Closes 11PM.", transit: { type: "train", line: "Oedo Line", from: "Daimon Sta.", to: "Shinjuku Sta.", time: "15 min", price: "¥220" } },
+      { time: "8:30 PM", place: "Omoide Yokocho", notes: "✨ NIGHT ADDED: Smoky yakitori alley lit by glowing lanterns — the most atmospheric dinner in Tokyo. Budget ¥1,500–2,500.", transit: { type: "walk", instructions: "Walk 2 min", to: "Shinjuku West Exit" } },
+      { time: "9:45 PM", place: "Shinjuku Golden Gai", notes: "✨ NIGHT ADDED: 200+ tiny themed bars in 6 narrow alleys. Drinks from ¥800, some bars have ¥500 cover. Bar-hop until midnight.", transit: { type: "train", line: "Yamanote Line", from: "Shinjuku Sta.", to: "Ueno Sta.", time: "30 min", price: "¥210" } }
+    ],
+    photos: [
+      { place: "Chidorigafuchi Moat Walkway", notes: "SHOT: Walk to the middle of the path and shoot DOWN the walkway toward the water — cherry trees arch overhead on both sides. Early buds + moat reflection = dreamy. Best angle faces southwest." },
+      { place: "Kaminarimon Gate — Senso-ji", notes: "SHOT 1: Far end of Nakamise Street facing the gate (giant red lantern + pagoda). SHOT 2: Alleys on the SIDES for empty lantern-lit shots. SHOT 3: Look back from INSIDE the gate." },
+      { place: "Skytree 30F Free Viewpoint", notes: "FREE hidden viewpoint inside Skytree Town — go to 6F, take elevator to 30F. Shoot the Skytree tower itself from outside at golden hour. Locals use this as their phone wallpaper shot!" }
+    ],
+    food: [
+      { place: "Fukumimi Shinjuku", rating: "4.7", notes: "Yakitori izakaya in Golden Gai area. Famous for chicken skewers & fried onion. ¥2,500–4,000/person. Open until 11:30PM. Reserve in advance!" },
+      { place: "Kan Agari Shinjuku", rating: "4.7", notes: "Charcoal robata grill izakaya. Watch the chef grill fresh seafood at the counter. Grilled mackerel is the star dish. ¥3,000–5,000/person. Open until 11PM." },
+      { place: "Zekkocho Teppen Shinjuku", rating: "4.8", notes: "Best rated izakaya in Shinjuku. Free-flow drinks option, lively atmosphere, English menu. ¥2,500–4,000/person. Open until 11PM Sun." }
+    ]
+  },
+  {
+    day: 2,
+    date: "Mar 10 (Mon)",
+    theme: "Shrines, Temples & Cherry Blossoms",
+    itinerary: [
+      { time: "1:00 PM", place: "Yushima Seido", notes: "Rare Confucian temple — striking black lacquer architecture unlike any other in Tokyo. Free entry. Open 9:30 AM–4 PM.", transit: { type: "walk", instructions: "Walk 5 min", to: "Kanda Myojin" } },
+      { time: "1:45 PM", place: "Kanda Myoujin Shrine", notes: "Famous IT & tech charms, live horse, anime omamori. Free entry, open 24hr.", transit: { type: "walk", instructions: "Walk 15 min via Ueno Sta.", to: "Ueno Park" } },
+      { time: "2:45 PM", place: "Ueno Park", notes: "Look for Kanzakura early cherry blossoms near the park entrance — mid-March is peak timing! Free to enter.", transit: { type: "walk", instructions: "Walk 5 min south", to: "Ameyoko" } },
+      { time: "4:00 PM", place: "Ameyoko Market", notes: "✨ ADDED: Tokyo's most lively street market — fresh seafood, snacks, cosmetics, bargains. Free to browse. Great for dinner street food (budget ¥800–1,500). Closes ~8PM.", transit: { type: "train", line: "JR Yamanote Line", from: "Ueno Sta.", to: "Akihabara Sta.", time: "5 min", price: "¥150" } },
+      { time: "6:00 PM", place: "Akihabara Electric Town", notes: "✨ NIGHT ADDED: Neon-lit anime, gaming & electronics district. Arcade centres open until 11PM, shops until 10–11PM. Free to explore." }
+    ],
+    photos: [
+      { place: "Shinobazu Pond — Ueno Park", notes: "SHOT 1: Shoot from the causeway toward Bentendo Temple. SHOT 2: Look back toward city skyline for layered shot. SHOT 3: Early Kanzakura cherry trees near pond edge." },
+      { place: "Kanda Myojin — Torii Gate", notes: "SHOT: Stand at the bottom of the stone stairs and shoot UP through the red torii gate with the main hall at the top. Afternoon light hits the red perfectly. Contrast with Akihabara neon in background." }
+    ],
+    food: [
+      { place: "SAKE MARKET Akihabara", rating: "4.8", notes: "All-you-can-drink sake bar — ¥2,500 for 90 min unlimited sake & shochu. 100+ bottles to try! 10th floor with great views. Open until 11PM." },
+      { place: "Tsukada Nojo Akihabara", rating: "4.7", notes: "Famous charcoal chicken hotpot izakaya. Try the chicken soup & soy sauce ice cream! English menu via QR. ¥3,000–4,500/person. Open until 11PM." }
+    ]
+  },
+  {
+    day: 3,
+    date: "Mar 11 (Tue)",
+    theme: "Garden, French-Tokyo Neighbourhood",
+    itinerary: [
+      { time: "1:00 PM", place: "Higo-Hosokawa Garden", notes: "✨ MOVED HERE FIRST: Free feudal garden, peaceful pond & paths. Closes 5PM.", transit: { type: "train", line: "Seibu-Ikebukuro Line", from: "Mejiro Sta.", to: "Iidabashi Sta.", time: "10 min", price: "¥170" } },
+      { time: "2:30 PM", place: "Kagurazaka Street", notes: "Explore the hidden stone alleys (yokocho). Great boutique cafés and French-Japanese restaurants.", transit: { type: "walk", instructions: "Walk 2 min", to: "Zenkoku-ji" } },
+      { time: "3:45 PM", place: "Zenkoku-ji Temple", notes: "Famous red temple right on the main Kagurazaka strip — free entry. Get a goshuin (temple stamp) with a gold tiger design (¥400).", transit: { type: "train", line: "Tozai & Ginza Lines", from: "Iidabashi Sta.", to: "Shibuya Sta.", time: "20 min", price: "¥200" } },
+      { time: "8:30 PM", place: "Shibuya Scramble Crossing", notes: "✨ NIGHT ADDED: The world's busiest scramble crossing is jaw-dropping at night. Free! Walk it, then watch from Starbucks 2F window above.", transit: { type: "train", line: "Ginza Line", from: "Shibuya Sta.", to: "Ueno Sta.", time: "35 min", price: "¥210" } }
+    ],
+    photos: [
+      { place: "Hyogo Yokocho Alley", notes: "SHOT: Stand at the narrow entrance and shoot DOWN the stone-paved alley with lanterns and wooden facades. Best at dusk when the lanterns glow but sky is still blue." },
+      { place: "Kakurenbo Yokocho", notes: "SHOT: Hidden alley 2 min walk away. Very narrow, lantern-lit, empty. Winding stone path = great perspective shot. Bring a friend for scale." }
+    ],
+    food: [
+      { place: "Izakaya Hanamachi TORA Shibuya", rating: "4.4", notes: "Modern izakaya open until 3AM! Natural wines + creative Japanese small plates. Counter seating to watch the chef." },
+      { place: "KINKA Sushi Bar Izakaya Shibuya", rating: "4.5", notes: "Aburi (flame-seared) sushi izakaya. English menu, walk-ins welcome early. Sashimi sets + rolls + drinks. ¥3,000–4,500/person. Closes 10PM." },
+      { place: "Sakeba Shibuya", rating: "4.7", notes: "Hidden sake specialist bar — sake flights with food pairings. Try the Japanese fried chicken + yellowtail sashimi. Intimate & cozy. ¥3,000–4,500/person. Open until 11PM." }
+    ]
+  },
+  {
+    day: 4,
+    date: "Mar 12 (Wed)",
+    theme: "Lucky Cats & Vintage Streets",
+    itinerary: [
+      { time: "1:00 PM", place: "Gotokuji Temple", notes: "Birthplace of the Maneki Neko (Lucky Cat). Serene grounds, hundreds of cat figurines. Free entry. ⚠️ Temple gift shop closes at 3PM!", transit: { type: "train", line: "Odakyu Line", from: "Miyanosaka Sta.", to: "Shimokitazawa Sta.", time: "20 min", price: "¥220" } },
+      { time: "3:00 PM", place: "BIG TIME Shimokitazawa", notes: "✨ ADDED: Best vintage clothing store in Shimokitazawa. Open until 8–9PM. Budget ¥2,000–5,000 if shopping.", transit: { type: "walk", instructions: "Walk 2 min", to: "Shimokitazawa center" } },
+      { time: "3:30 PM", place: "Shimokitazawa", notes: "✨ EXPLORE & EAT: Wander the retro lanes — indie curry shops, live music bars, jazz cafés. Try Japanese curry (¥900–1,400) or ramen.", transit: { type: "train", line: "Keio Inokashira Line", from: "Shimokitazawa Sta.", to: "Shibuya Sta.", time: "5 min", price: "¥160" } },
+      { time: "5:30 PM", place: "Shibuya Sky", notes: "⭐ ADDED: Book tickets 2 weeks in advance! Sunset is ~6PM. Ticket ¥2,000. No time limit inside.", transit: { type: "train", line: "Ginza Line", from: "Shibuya Sta.", to: "Ueno Sta.", time: "35 min", price: "¥210" } }
+    ],
+    photos: [
+      { place: "Gotokuji Temple", notes: "SHOT 1: Get LOW and shoot across rows of Maneki Neko toward pagoda. SHOT 2: Individual cat close-up with temple bokeh. SHOT 3: Outer cemetery path lined with moss-covered lanterns." },
+      { place: "Shibuya Scramble Crossing", notes: "SHOT 1: Street level in MIDDLE of crossing (~45 seconds). SHOT 2: Starbucks 2F window above. SHOT 3: From TSUTAYA building across the street." }
+    ],
+    food: [
+      { place: "Shimokitazawa Curry/Ramen", rating: "Local", notes: "Wander the retro lanes of Shimokitazawa for indie curry shops, live music bars, and jazz cafés. Try Japanese curry (¥900–1,400) or ramen." }
+    ]
+  },
+  {
+    day: 5,
+    date: "Mar 13 (Thu)",
+    theme: "Kamakura Full Day 🌿",
+    itinerary: [
+      { time: "9:30 AM", place: "Hokokuji Bamboo Forest", notes: "Start here first — closes at 4PM. Entry ¥500 + optional matcha set ¥800 (cash only).", transit: { type: "bus", line: "Keikyu Bus", from: "Hokokuji", to: "Kamakura Sta.", time: "10 min", price: "¥200" } },
+      { time: "11:00 AM", place: "Komachi-dori Street", notes: "Lunch here! Try matcha soft-serve, grilled skewers, shirasu (whitebait) rice bowls. Budget ¥1,200–2,000.", transit: { type: "walk", instructions: "Walk to", to: "Hase Station" } },
+      { time: "12:30 PM", place: "Kotoku-in (Great Buddha)", notes: "Entry ¥300 adults. You can enter the hollow bronze Buddha for extra ¥50.", transit: { type: "walk", instructions: "Walk 5 min", to: "Hasedera" } },
+      { time: "1:45 PM", place: "Hasedera Temple", notes: "Entry ¥400. Ocean views from hilltop garden, Benzaiten cave grotto, koi ponds.", transit: { type: "train", line: "Enoden & Odakyu", from: "Hase Sta.", to: "Katase-Enoshima", time: "40 min", price: "¥370" } },
+      { time: "3:30 PM", place: "Enoshima Island", notes: "Shrine island with sea caves (¥500), Sea Candle observation tower (¥500). Stunning sunset over Pacific Ocean.", transit: { type: "walk", instructions: "Walk up to", to: "Sunset Terrace" } },
+      { time: "Sunset", place: "Enoshima Sunset Terrace", notes: "✨ FREE observation terrace with chairs, ocean views and Mt. Fuji silhouette on clear days.", transit: { type: "walk", instructions: "Walk down to", to: "Yuigahama Beach" } },
+      { time: "Evening", place: "Yuigahama Beach", notes: "What locals actually do — an evening walk along the beach after sightseeing. Quiet, no crowds, open 24hrs." }
+    ],
+    photos: [
+      { place: "Hokokuji Bamboo Forest", notes: "SHOT 1: Shoot UPWARD through the bamboo toward the sky. SHOT 2: Low angle from the matcha terrace looking into the grove — frame tea cup in foreground." },
+      { place: "Hasedera Temple", notes: "SHOT 1: Full panorama of Kamakura town + Pacific Ocean with temple roof in foreground. SHOT 2: Jizo garden below has hundreds of tiny stone statues in rows." },
+      { place: "Kotoku-in — Great Buddha", notes: "SHOT 1: Classic frontal shot. SHOT 2: Shoot from LOW and to the SIDE. SHOT 3: Enter the Buddha’s interior (¥20 extra) and shoot OUT through small windows." },
+      { place: "Enoshima Sea Candle", notes: "SHOT 1: Shoot toward Mt. Fuji silhouette from the deck at 5:30PM. SHOT 2: Lighthouse glowing against last light. SHOT 3: Look DOWN at island and bridge." }
+    ],
+    food: [
+      { place: "Komachi-dori Street Snacks", rating: "Street", notes: "Lunch time! Try matcha soft-serve, grilled skewers, shirasu (whitebait) rice bowls. Budget ¥1,200–2,000." },
+      { place: "Enoshima Shirasu-don", rating: "Local", notes: "Must-eat on the island: shirasu-don (whitebait rice bowl). A local specialty. Budget ¥1,500–2,000." }
+    ]
+  },
+  {
+    day: 6,
+    date: "Mar 14 (Fri)",
+    theme: "Nikko World Heritage Mountains 🏔️",
+    itinerary: [
+      { time: "10:00 AM", place: "Shinkyo Bridge", notes: "Sacred red lacquered bridge — free to view, ¥300 to cross.", transit: { type: "walk", instructions: "Walk 10 min uphill", to: "Toshogu Shrine" } },
+      { time: "10:45 AM", place: "Nikko Toshogu Shrine", notes: "Entry ¥1,600. See the Three Wise Monkeys carving & ornate Yomeimon Gold Gate. Allow 90+ min.", transit: { type: "bus", line: "Tobu Bus #2", from: "Nishi-sando", to: "Chuzenji Onsen", time: "45 min", price: "¥1,150" } },
+      { time: "1:15 PM", place: "Kegon Waterfalls", notes: "Free to view from top. Elevator to base ¥570 (highly recommended). Lake Chuzenji is a 5 min walk.", transit: { type: "bus", line: "Tobu Bus", from: "Chuzenji Onsen", to: "Nikko Sta.", time: "45 min", price: "¥1,150" } },
+      { time: "Late Aft.", place: "Kanmangafuchi Abyss", notes: "✨ HIDDEN GEM: Riverside gorge walk lined with mossy Jizo statues — eerie, beautiful, free. Open 24hrs.", transit: { type: "train", line: "Tobu / JR Nikko Line", from: "Nikko Sta.", to: "Tokyo", time: "2 hrs", price: "¥4,000+" } }
+    ],
+    photos: [
+      { place: "Toshogu Shrine", notes: "SHOT 1: Get close and shoot intricate gold details. SHOT 2: Long cedar avenue approaching shrine. SHOT 3: Three Wise Monkeys carving above stables." },
+      { place: "Goju-no-to — Five-Storey Pagoda", notes: "SHOT: Stand back and frame the five-storey pagoda with cedar trees on both sides. Morning mist adds atmosphere. Free to shoot from outside." },
+      { place: "Kegon Falls", notes: "SHOT 1: From the base (elevator down) — 97m drop fills frame. SHOT 2: Free upper viewing deck — capture full height + mist. SHOT 3: Look for ice formations in March!" }
+    ],
+    food: [
+      { place: "Lake Chuzenji Lunch", rating: "Local", notes: "Grab lunch near the lake after visiting Kegon Waterfalls. Budget ¥1,200–2,000. Warm up with some local noodles or set meals." }
+    ]
+  }
+];
+
+export default function App() {
+  const [activeDay, setActiveDay] = useState(0);
+  const [activeTab, setActiveTab] = useState('itinerary'); // 'itinerary', 'map', 'photos', 'food'
+  const [selectedMapPlace, setSelectedMapPlace] = useState(null);
+  const currentDayData = TOKYO_DATA[activeDay];
+
+  // Reset selected map place when day changes
+  useEffect(() => {
+    if (currentDayData.itinerary.length > 0) {
+      setSelectedMapPlace(currentDayData.itinerary[0]);
+    }
+  }, [activeDay, currentDayData]);
+
+  // Helper to cleanly switch days
+  const handleDayChange = (idx) => {
+    setActiveDay(idx);
+    // Optional: stay on the same tab if changing days, or default back to itinerary
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
+      
+      {/* HEADER SECTION */}
+      <header className="bg-indigo-600 text-white shadow-md sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 py-4">
+          <div className="flex items-center gap-3 mb-4">
+            <MapPin size={24} className="text-indigo-200" />
+            <h1 className="text-xl font-bold tracking-wide">Tokyo & Beyond Itinerary</h1>
+          </div>
+          
+          {/* Day Navigation Tabs */}
+          <div className="flex overflow-x-auto hide-scrollbar gap-2 pb-2">
+            {TOKYO_DATA.map((day, idx) => (
+              <button
+                key={idx}
+                onClick={() => handleDayChange(idx)}
+                className={`flex flex-col items-center min-w-[80px] px-4 py-2 rounded-xl transition-all whitespace-nowrap ${
+                  activeDay === idx 
+                    ? 'bg-white text-indigo-600 shadow-sm scale-105 font-bold' 
+                    : 'bg-indigo-500/50 text-indigo-100 hover:bg-indigo-500'
+                }`}
+              >
+                <span className="text-xs uppercase tracking-wider mb-1">Day {day.day}</span>
+                <span className="text-sm">{day.date.split(' ')[0]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN CONTENT AREA */}
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        
+        {/* Day Header Info */}
+        <div className="mb-8 text-center">
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-2">{currentDayData.theme}</h2>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-indigo-100 text-indigo-700 rounded-full text-sm font-semibold">
+            <CalendarDays size={16} />
+            {currentDayData.date}
+          </div>
+        </div>
+
+        {/* --- SUB-NAVIGATION TABS --- */}
+        <div className="flex justify-center mb-10 overflow-x-auto pb-2 hide-scrollbar">
+          <div className="bg-slate-200/60 p-1.5 rounded-2xl inline-flex flex-nowrap gap-1">
+            <button 
+              onClick={() => setActiveTab('itinerary')}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === 'itinerary' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-200'
+              }`}
+            >
+              <List size={18} />
+              Itinerary
+            </button>
+            <button 
+              onClick={() => setActiveTab('map')}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === 'map' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-200'
+              }`}
+            >
+              <MapPinned size={18} />
+              Map View
+            </button>
+            <button 
+              onClick={() => setActiveTab('photos')}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === 'photos' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-200'
+              }`}
+            >
+              <Camera size={18} />
+              Photo Ops
+              {currentDayData.photos?.length > 0 && (
+                <span className="bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-md text-[10px] ml-1">{currentDayData.photos.length}</span>
+              )}
+            </button>
+            <button 
+              onClick={() => setActiveTab('food')}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === 'food' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-200'
+              }`}
+            >
+              <Utensils size={18} />
+              Eat & Drink
+              {currentDayData.food?.length > 0 && (
+                <span className="bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded-md text-[10px] ml-1">{currentDayData.food.length}</span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* === TAB CONTENT: INTERACTIVE MAP VIEW === */}
+        {activeTab === 'map' && selectedMapPlace && (
+          <div className="flex flex-col md:flex-row gap-6 h-[650px] max-w-5xl mx-auto">
+            {/* Sidebar Locations */}
+            <div className="w-full md:w-[350px] flex flex-col gap-3 overflow-y-auto pr-2 custom-scrollbar shrink-0">
+              <div className="bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-wider p-3 rounded-xl mb-2 text-center">
+                Select a stop to view on map
+              </div>
+              {currentDayData.itinerary.map((item, idx) => (
+                <button 
+                  key={idx}
+                  onClick={() => setSelectedMapPlace(item)} 
+                  className={`p-4 rounded-2xl text-left border-2 transition-all group ${
+                    selectedMapPlace.place === item.place 
+                      ? 'border-indigo-500 bg-white shadow-md' 
+                      : 'border-transparent bg-slate-100 hover:bg-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
+                      selectedMapPlace.place === item.place ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'
+                    }`}>
+                      {item.time}
+                    </span>
+                  </div>
+                  <div className={`font-bold text-lg leading-tight ${
+                    selectedMapPlace.place === item.place ? 'text-indigo-900' : 'text-slate-800'
+                  }`}>
+                    {item.place}
+                  </div>
+                  {item.transit && selectedMapPlace.place === item.place && (
+                    <div className="mt-3 text-sm text-slate-500 flex items-center gap-1.5 border-t border-slate-100 pt-3">
+                      <MapPin size={14} /> View interactive map ➡️
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* Main Interactive Map Embed */}
+            <div className="w-full flex-1 rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-slate-200 relative">
+              <div className="absolute top-4 left-4 bg-white/90 backdrop-blur px-4 py-2 rounded-xl shadow-lg z-10 font-bold text-slate-800 border border-slate-100">
+                📍 {selectedMapPlace.place}
+              </div>
+              <iframe
+                title={`Large Map of ${selectedMapPlace.place}`}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(selectedMapPlace.place + ', Japan')}&t=m&z=15&ie=UTF8&iwloc=&output=embed`}
+              ></iframe>
+            </div>
+          </div>
+        )}
+
+        {/* === TAB CONTENT: ITINERARY (TIMELINE) === */}
+        {activeTab === 'itinerary' && (
+          <div className="relative mt-8">
+            {currentDayData.itinerary.map((item, idx) => (
+              <div key={idx} className="relative flex flex-col md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8 mb-12 w-full group">
+                
+                {/* Mobile-only Timeline Line */}
+                <div className="absolute left-[19px] top-8 bottom-[-3rem] w-px bg-slate-200 md:hidden z-0 group-last:bottom-0"></div>
+
+                {/* Left Column: Place Card */}
+                <div className="flex flex-col md:justify-start md:items-end pl-14 md:pl-0 z-10 w-full relative">
+                  {/* Mobile Dot */}
+                  <div className="absolute left-0 top-3 w-10 h-10 bg-white border-[3px] border-red-100 rounded-full flex items-center justify-center shadow-sm z-10 md:hidden">
+                    <Clock size={16} className="text-red-400" />
+                  </div>
+
+                  <div className="w-full md:max-w-[420px] bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow text-left relative overflow-hidden">
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 to-orange-400"></div>
+                    <div className="inline-flex items-center px-2.5 py-1 bg-red-50 text-red-700 rounded-md text-xs font-bold mb-3 border border-red-100">
+                      {item.time}
+                    </div>
+                    
+                    <h3 className="text-xl font-bold text-slate-800 mb-3 flex items-start gap-2 leading-tight">
+                      {item.place}
+                      <a 
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.place + ', Japan')}`} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-slate-400 hover:text-indigo-600 transition-colors mt-1 shrink-0"
+                      >
+                        <ExternalLink size={16} />
+                      </a>
+                    </h3>
+                    
+                    <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                      {item.notes}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Center Column: Desktop Timeline Line & Dot */}
+                <div className="hidden md:flex flex-col items-center relative z-0">
+                  <div className="absolute top-8 bottom-[-3rem] w-px bg-slate-200 group-last:bottom-0"></div>
+                  <div className="relative mt-4 w-12 h-12 bg-white border-[4px] border-slate-50 rounded-full flex items-center justify-center shadow-sm z-10">
+                    <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center border border-red-100">
+                      <Clock size={14} className="text-red-500" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: MINI MAP & Transit Card (FILLING THE RED BOX) */}
+                <div className="flex flex-col md:justify-start pl-14 md:pl-0 mt-4 md:mt-0 z-10 w-full md:max-w-[380px] gap-3">
+                  
+                  {/* === MINI INTERACTIVE MAP (Desktop Only to save mobile scrolling) === */}
+                  <div className="w-full h-[180px] bg-slate-100 rounded-2xl overflow-hidden shadow-sm border border-slate-200 hidden md:block group-hover:shadow-md transition-shadow group-hover:border-indigo-200 relative">
+                     <iframe
+                        title={`Mini Map of ${item.place}`}
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0 }}
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        src={`https://maps.google.com/maps?q=${encodeURIComponent(item.place + ', Japan')}&t=m&z=14&ie=UTF8&iwloc=&output=embed`}
+                      ></iframe>
+                  </div>
+
+                  {/* === TRANSIT CARD === */}
+                  {item.transit ? (
+                    <div className="flex items-stretch gap-2 w-full">
+                      <div className="flex-1 bg-white border border-slate-200 shadow-sm rounded-xl p-3.5 hover:border-indigo-200 transition-colors">
+                        {item.transit.type === 'walk' ? (
+                          <div className="flex items-center gap-2.5 text-slate-600 text-sm font-medium h-full">
+                            <div className="bg-slate-100 p-1.5 rounded-md">
+                              <Footprints size={16} className="text-slate-500" />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span>{item.transit.instructions}</span>
+                              <ArrowRight size={14} className="text-slate-300" />
+                              <span className="font-bold text-slate-800">{item.transit.to}</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col justify-center h-full">
+                            <div className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
+                              {item.transit.type === 'bus' ? (
+                                <Bus size={16} className="text-rose-500 shrink-0" />
+                              ) : (
+                                <Train size={16} className="text-indigo-500 shrink-0" />
+                              )}
+                              <span className={`px-2 py-0.5 rounded text-xs text-white shadow-sm ${item.transit.type === 'bus' ? 'bg-rose-500' : 'bg-indigo-500'}`}>
+                                {item.transit.line}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 text-slate-700 text-sm font-medium ml-6 mb-1.5">
+                              <span>{item.transit.from}</span>
+                              <ArrowRight size={14} className="text-slate-300 shrink-0" />
+                              <span>{item.transit.to}</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 font-bold tracking-wide uppercase ml-6">
+                              ⏱ {item.transit.time} {item.transit.price && <span className="ml-1">• 💵 {item.transit.price}</span>}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Live Route Button */}
+                      <a 
+                        href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent((item.transit.from || item.place) + ', Japan')}&destination=${encodeURIComponent(item.transit.to + ', Japan')}&travelmode=${item.transit.type === 'train' ? 'transit' : item.transit.type === 'walk' ? 'walking' : 'driving'}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-[68px] flex flex-col items-center justify-center gap-1.5 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition-all shrink-0 group/btn"
+                      >
+                        <Map size={20} className="group-hover/btn:scale-110 transition-transform" />
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-center leading-tight">Live<br/>Route</span>
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="hidden md:block w-full"></div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* === TAB CONTENT: PHOTOS === */}
+        {activeTab === 'photos' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 max-w-4xl mx-auto">
+            {currentDayData.photos?.length > 0 ? (
+              currentDayData.photos.map((photo, idx) => (
+                <div key={idx} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:border-indigo-200 hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between mb-4 border-b border-slate-50 pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-indigo-100 p-2.5 rounded-xl text-indigo-600">
+                        <Camera size={20} />
+                      </div>
+                      <h3 className="font-bold text-slate-800 text-lg leading-tight">{photo.place}</h3>
+                    </div>
+                    <a 
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(photo.place + ', Japan')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-slate-400 hover:text-indigo-600 transition-colors"
+                    >
+                      <ExternalLink size={18} />
+                    </a>
+                  </div>
+                  <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                    {photo.notes}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-slate-500">
+                <Camera size={48} className="mx-auto text-slate-300 mb-4" />
+                <p>No specific photo ops listed for today, just snap whatever catches your eye!</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* === TAB CONTENT: FOOD & BARS === */}
+        {activeTab === 'food' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 max-w-4xl mx-auto">
+            {currentDayData.food?.length > 0 ? (
+              currentDayData.food.map((food, idx) => (
+                <div key={idx} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:border-orange-200 hover:shadow-md transition-all">
+                  <div className="h-2 w-full bg-gradient-to-r from-orange-300 to-amber-300"></div>
+                  <div className="p-6">
+                    <div className="flex justify-between items-start mb-4">
+                      <h3 className="font-bold text-slate-800 text-lg leading-tight pr-4">
+                        {food.place}
+                      </h3>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {food.rating && (
+                          <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-100">
+                            <Star size={12} className="fill-amber-500 text-amber-500" />
+                            {food.rating}
+                          </div>
+                        )}
+                        <a 
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(food.place + ', Japan')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-slate-400 hover:text-orange-500 transition-colors"
+                        >
+                          <ExternalLink size={18} />
+                        </a>
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                      {food.notes}
+                    </p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-slate-500">
+                <Utensils size={48} className="mx-auto text-slate-300 mb-4" />
+                <p>Explore the area and eat wherever smells best!</p>
+              </div>
+            )}
+          </div>
+        )}
+
+      </main>
+
+      {/* FOOTER */}
+      <footer className="bg-slate-800 text-slate-400 py-8 text-center mt-12">
+        <p className="text-sm flex items-center justify-center gap-2">
+          <Map size={16} /> Tokyo Itinerary generated for March
+        </p>
+      </footer>
+
+      {/* Style for hiding scrollbars */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      `}} />
+    </div>
+  );
+}
