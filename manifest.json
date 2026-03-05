@@ -1,0 +1,23 @@
+{
+  "name": "Tokyo 6-Day Itinerary & Photo Guide",
+  "short_name": "TokyoTrip",
+  "description": "Your complete 6-day travel and photography itinerary for Tokyo, Enoshima, and Nikko.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff4b4b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
